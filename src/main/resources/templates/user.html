@@ -1,55 +1,105 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>User Profile | Spring Security</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
-    /* Ваши существующие стили */
+    .navbar-text {
+      margin-right: 15px;
+      color: white;
+    }
+    .profile-card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.1);
+      padding: 30px;
+      margin-top: 20px;
+    }
+    .profile-header {
+      border-bottom: 2px solid #f0f0f0;
+      padding-bottom: 15px;
+      margin-bottom: 30px;
+    }
+    .info-label {
+      font-weight: bold;
+      color: #666;
+      margin-bottom: 5px;
+      font-size: 0.9rem;
+    }
+    .info-value {
+      font-size: 1.1rem;
+      color: #333;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
   </style>
 </head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
   <div class="container-fluid">
-    <span class="navbar-text" id="user-info">
-      <!-- Будет заполнено через JS -->
+    <span class="navbar-text">
+      <span th:if="${user != null}">
+        <span th:text="${user.firstName + ' ' + user.lastName + ' (' + user.email + ') - '}"></span>
+        <span th:each="role, stat : ${user.roles}">
+          <span th:text="${#strings.replace(role.name, 'ROLE_', '')}"></span>
+          <span th:if="${!stat.last}">, </span>
+        </span>
+      </span>
     </span>
-    <form id="logout-form">
-      <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
-    </form>
+
+    <!-- Простая ссылка для logout -->
+    <a th:href="@{/logout}" class="btn btn-outline-light btn-sm">Logout</a>
   </div>
 </nav>
 
 <div class="container mt-4">
   <div class="row justify-content-center">
-    <div class="col-md-8">
+    <div class="col-md-10">
       <div class="profile-card">
         <div class="profile-header">
           <h4>User Profile</h4>
         </div>
 
-        <div class="row">
+        <div class="row" th:if="${user != null}">
           <div class="col-md-6">
             <div class="mb-4">
               <p class="info-label">ID</p>
-              <p class="info-value" id="user-id"></p>
+              <p class="info-value" th:text="${user.id}"></p>
             </div>
             <div class="mb-4">
-              <p class="info-label">Username</p>
-              <p class="info-value" id="user-username"></p>
+              <p class="info-label">First Name</p>
+              <p class="info-value" th:text="${user.firstName}"></p>
+            </div>
+            <div class="mb-4">
+              <p class="info-label">Last Name</p>
+              <p class="info-value" th:text="${user.lastName}"></p>
             </div>
           </div>
           <div class="col-md-6">
             <div class="mb-4">
+              <p class="info-label">Age</p>
+              <p class="info-value" th:text="${user.age}"></p>
+            </div>
+            <div class="mb-4">
               <p class="info-label">Email</p>
-              <p class="info-value" id="user-email"></p>
+              <p class="info-value" th:text="${user.email}"></p>
             </div>
             <div class="mb-4">
               <p class="info-label">Roles</p>
-              <p class="info-value" id="user-roles"></p>
+              <p class="info-value">
+                <span th:each="role, stat : ${user.roles}">
+                  <span th:text="${#strings.replace(role.name, 'ROLE_', '')}"></span>
+                  <span th:if="${!stat.last}">, </span>
+                </span>
+              </p>
             </div>
           </div>
+        </div>
+
+        <div th:if="${user == null}" class="alert alert-warning">
+          User information not available. Please login again.
         </div>
       </div>
     </div>
@@ -57,58 +107,5 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    loadCurrentUser();
-    setupLogout();
-  });
-
-  async function loadCurrentUser() {
-    try {
-      const response = await fetch('/api/users/current');
-      if (!response.ok) throw new Error('Failed to load current user');
-
-      const user = await response.json();
-      updateUserInfo(user);
-    } catch (error) {
-      console.error('Error loading current user:', error);
-    }
-  }
-
-  function updateUserInfo(user) {
-    if (!user) return;
-
-    // Шапка
-    const rolesText = user.roles.map(role => role.name.replace('ROLE_', '')).join(', ');
-    document.getElementById('user-info').textContent = `${user.email} (${rolesText})`;
-
-    // Профиль
-    document.getElementById('user-id').textContent = user.id;
-    document.getElementById('user-username').textContent = user.userName;
-    document.getElementById('user-email').textContent = user.email;
-    document.getElementById('user-roles').textContent = rolesText;
-  }
-
-  function setupLogout() {
-    document.getElementById('logout-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      try {
-        const response = await fetch('/logout', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-          }
-        });
-
-        if (response.redirected) {
-          window.location.href = response.url;
-        }
-      } catch (error) {
-        console.error('Error logging out:', error);
-      }
-    });
-  }
-</script>
 </body>
 </html>

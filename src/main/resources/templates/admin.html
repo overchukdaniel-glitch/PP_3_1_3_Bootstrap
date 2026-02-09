@@ -1,23 +1,89 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin Panel</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
   <style>
-    /* Ваши существующие стили */
+    .navbar-text {
+      margin-right: 15px;
+      color: white;
+    }
+    .form-container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .nav-tabs .nav-link.active {
+      font-weight: bold;
+      border-bottom: 3px solid #0d6efd;
+    }
+    .nav-tabs .nav-link {
+      border: none;
+      color: #495057;
+    }
+    .role-selector {
+      border: 1px solid #dee2e6;
+      border-radius: 0.375rem;
+      padding: 1rem;
+    }
+    .form-check {
+      margin-bottom: 0.5rem;
+    }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      z-index: 1050;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .age-input {
+      display: flex;
+      align-items: center;
+    }
+    .age-input .btn {
+      width: 40px;
+      height: 38px;
+    }
+    .age-input input {
+      text-align: center;
+    }
+    .user-info {
+      background-color: #f8f9fa;
+      border-radius: 5px;
+      padding: 15px;
+      margin: 10px 0;
+    }
+    .table-hover tbody tr:hover {
+      background-color: rgba(13, 110, 253, 0.05);
+    }
   </style>
 </head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
   <div class="container-fluid">
-    <span class="navbar-text" id="user-info">
-      <!-- Будет заполнено через JS -->
-    </span>
-    <form id="logout-form">
-      <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
-    </form>
+        <span class="navbar-text" id="user-info">
+            <!-- Будет заполнено через JS -->
+        </span>
+    <!-- Кнопка Logout -->
+    <button type="button" class="btn btn-outline-light btn-sm" id="logout-btn">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </button>
   </div>
 </nav>
 
@@ -36,8 +102,11 @@
       <thead class="table-dark">
       <tr>
         <th>ID</th>
-        <th>Username</th>
+        <th>First Name</th>
+        <th>Last Name</th>
+        <th>Age</th>
         <th>Email</th>
+        <th>Login</th>
         <th>Roles</th>
         <th>Edit</th>
         <th>Delete</th>
@@ -52,24 +121,53 @@
   <div id="new-user-form-container" class="form-container mt-3" style="display: none;">
     <h2>Add New User</h2>
     <form id="new-user-form">
-      <div class="mb-3">
-        <label for="username" class="form-label">Username</label>
-        <input type="text" class="form-control" id="username" required>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label for="first-name" class="form-label">First Name</label>
+          <input type="text" class="form-control" id="first-name" required>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label for="last-name" class="form-label">Last Name</label>
+          <input type="text" class="form-control" id="last-name" required>
+        </div>
       </div>
+
+      <div class="mb-3">
+        <label for="age" class="form-label">Age</label>
+        <div class="age-input">
+          <button type="button" class="btn btn-outline-secondary" id="decrease-age">
+            <i class="bi bi-dash"></i>
+          </button>
+          <input type="number" class="form-control mx-2" id="age" value="18" min="0" required>
+          <button type="button" class="btn btn-outline-secondary" id="increase-age">
+            <i class="bi bi-plus"></i>
+          </button>
+        </div>
+      </div>
+
       <div class="mb-3">
         <label for="email" class="form-label">Email</label>
         <input type="email" class="form-control" id="email" required>
       </div>
+
+      <div class="mb-3">
+        <label for="login" class="form-label">Login (Username)</label>
+        <input type="text" class="form-control" id="login" required>
+        <div class="form-text">Used for login along with email</div>
+      </div>
+
       <div class="mb-3">
         <label for="password" class="form-label">Password</label>
         <input type="password" class="form-control" id="password" required>
       </div>
+
       <div class="mb-3">
         <label class="form-label">Roles</label>
         <div class="role-selector" id="new-user-roles">
           <!-- Будет заполнено через JS -->
         </div>
       </div>
+
       <button type="submit" class="btn btn-primary">Save</button>
       <button type="button" class="btn btn-secondary" id="cancel-new-user">Cancel</button>
     </form>
@@ -87,14 +185,38 @@
       <div class="modal-body">
         <input type="hidden" id="edit-user-id">
 
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label for="edit-first-name" class="form-label">First Name</label>
+            <input type="text" class="form-control" id="edit-first-name" required>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label for="edit-last-name" class="form-label">Last Name</label>
+            <input type="text" class="form-control" id="edit-last-name" required>
+          </div>
+        </div>
+
         <div class="mb-3">
-          <label for="edit-username" class="form-label">Username</label>
-          <input type="text" class="form-control" id="edit-username" required>
+          <label for="edit-age" class="form-label">Age</label>
+          <div class="age-input">
+            <button type="button" class="btn btn-outline-secondary" id="edit-decrease-age">
+              <i class="bi bi-dash"></i>
+            </button>
+            <input type="number" class="form-control mx-2" id="edit-age" min="0" required>
+            <button type="button" class="btn btn-outline-secondary" id="edit-increase-age">
+              <i class="bi bi-plus"></i>
+            </button>
+          </div>
         </div>
 
         <div class="mb-3">
           <label for="edit-email" class="form-label">Email</label>
           <input type="email" class="form-control" id="edit-email" required>
+        </div>
+
+        <div class="mb-3">
+          <label for="edit-login" class="form-label">Login (Username)</label>
+          <input type="text" class="form-control" id="edit-login" required>
         </div>
 
         <div class="mb-3">
@@ -128,8 +250,10 @@
       <p>Are you sure you want to delete this user?</p>
       <div class="user-info">
         <p><strong>ID:</strong> <span id="delete-user-id"></span></p>
-        <p><strong>Username:</strong> <span id="delete-user-username"></span></p>
+        <p><strong>Name:</strong> <span id="delete-user-name"></span></p>
+        <p><strong>Age:</strong> <span id="delete-user-age"></span></p>
         <p><strong>Email:</strong> <span id="delete-user-email"></span></p>
+        <p><strong>Login:</strong> <span id="delete-user-login"></span></p>
         <p><strong>Roles:</strong> <span id="delete-user-roles"></span></p>
       </div>
     </div>
@@ -153,18 +277,77 @@
     loadRoles();
     loadUsers();
     setupEventListeners();
+    setupAgeControls();
+    setupLogout();
   });
+
+  // Настройка управления возрастом
+  function setupAgeControls() {
+    // Для формы создания
+    document.getElementById('increase-age').addEventListener('click', () => {
+      const ageInput = document.getElementById('age');
+      ageInput.value = parseInt(ageInput.value) + 1;
+    });
+
+    document.getElementById('decrease-age').addEventListener('click', () => {
+      const ageInput = document.getElementById('age');
+      const current = parseInt(ageInput.value);
+      if (current > 0) {
+        ageInput.value = current - 1;
+      }
+    });
+
+    // Для формы редактирования
+    document.getElementById('edit-increase-age').addEventListener('click', () => {
+      const ageInput = document.getElementById('edit-age');
+      ageInput.value = parseInt(ageInput.value) + 1;
+    });
+
+    document.getElementById('edit-decrease-age').addEventListener('click', () => {
+      const ageInput = document.getElementById('edit-age');
+      const current = parseInt(ageInput.value);
+      if (current > 0) {
+        ageInput.value = current - 1;
+      }
+    });
+  }
+
+  // Настройка logout
+  function setupLogout() {
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try {
+        // Отправляем POST запрос на logout
+        const response = await fetch('/logout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded'
+          }
+        });
+
+        // Перенаправляем на главную страницу
+        window.location.href = '/';
+      } catch (error) {
+        console.error('Error logging out:', error);
+        window.location.href = '/';
+      }
+    });
+  }
 
   // Загрузка текущего пользователя
   async function loadCurrentUser() {
     try {
       const response = await fetch('/api/users/current');
-      if (!response.ok) throw new Error('Failed to load current user');
+      if (!response.ok) {
+        // Если не авторизован, перенаправляем на главную
+        window.location.href = '/';
+        return;
+      }
 
       currentUser = await response.json();
       updateUserInfo();
     } catch (error) {
       console.error('Error loading current user:', error);
+      window.location.href = '/';
     }
   }
 
@@ -178,6 +361,7 @@
       renderRoleOptions('new-user-roles');
     } catch (error) {
       console.error('Error loading roles:', error);
+      alert('Failed to load roles');
     }
   }
 
@@ -191,6 +375,7 @@
       renderUsersTable();
     } catch (error) {
       console.error('Error loading users:', error);
+      alert('Failed to load users');
     }
   }
 
@@ -202,8 +387,11 @@
     const rolesText = currentUser.roles.map(role => role.name.replace('ROLE_', '')).join(', ');
 
     userInfoElement.innerHTML = `
-      ${currentUser.email} (${rolesText})
-    `;
+            <i class="bi bi-person-circle"></i>
+            ${currentUser.firstName} ${currentUser.lastName}
+            (${currentUser.email})
+            <span class="badge bg-info ms-2">${rolesText}</span>
+        `;
   }
 
   // Рендер таблицы пользователей
@@ -216,17 +404,24 @@
 
       const row = document.createElement('tr');
       row.innerHTML = `
-        <td>${user.id}</td>
-        <td>${user.userName}</td>
-        <td>${user.email}</td>
-        <td>${rolesText}</td>
-        <td>
-          <button class="btn btn-warning btn-sm edit-btn" data-id="${user.id}">Edit</button>
-        </td>
-        <td>
-          <button class="btn btn-danger btn-sm delete-btn" data-id="${user.id}">Delete</button>
-        </td>
-      `;
+                <td>${user.id}</td>
+                <td>${user.firstName}</td>
+                <td>${user.lastName}</td>
+                <td>${user.age}</td>
+                <td>${user.email}</td>
+                <td>${user.login}</td>
+                <td>${rolesText}</td>
+                <td>
+                    <button class="btn btn-warning btn-sm edit-btn" data-id="${user.id}">
+                        <i class="bi bi-pencil"></i> Edit
+                    </button>
+                </td>
+                <td>
+                    <button class="btn btn-danger btn-sm delete-btn" data-id="${user.id}">
+                        <i class="bi bi-trash"></i> Delete
+                    </button>
+                </td>
+            `;
 
       tbody.appendChild(row);
     });
@@ -254,14 +449,14 @@
       div.className = 'form-check';
 
       div.innerHTML = `
-        <input class="form-check-input" type="checkbox"
-               id="role-${containerId}-${role.id}"
-               value="${role.id}"
-               ${isChecked ? 'checked' : ''}>
-        <label class="form-check-label" for="role-${containerId}-${role.id}">
-          ${roleName}
-        </label>
-      `;
+                <input class="form-check-input" type="checkbox"
+                       id="role-${containerId}-${role.id}"
+                       value="${role.id}"
+                       ${isChecked ? 'checked' : ''}>
+                <label class="form-check-label" for="role-${containerId}-${role.id}">
+                    ${roleName}
+                </label>
+            `;
 
       container.appendChild(div);
     });
@@ -273,8 +468,11 @@
     if (!user) return;
 
     document.getElementById('edit-user-id').value = user.id;
-    document.getElementById('edit-username').value = user.userName;
+    document.getElementById('edit-first-name').value = user.firstName;
+    document.getElementById('edit-last-name').value = user.lastName;
+    document.getElementById('edit-age').value = user.age;
     document.getElementById('edit-email').value = user.email;
+    document.getElementById('edit-login').value = user.login;
 
     renderRoleOptions('edit-user-roles', user.roles);
 
@@ -289,8 +487,10 @@
     const rolesText = user.roles.map(role => role.name.replace('ROLE_', '')).join(', ');
 
     document.getElementById('delete-user-id').textContent = user.id;
-    document.getElementById('delete-user-username').textContent = user.userName;
+    document.getElementById('delete-user-name').textContent = `${user.firstName} ${user.lastName}`;
+    document.getElementById('delete-user-age').textContent = user.age;
     document.getElementById('delete-user-email').textContent = user.email;
+    document.getElementById('delete-user-login').textContent = user.login;
     document.getElementById('delete-user-roles').textContent = rolesText;
 
     document.getElementById('delete-modal').style.display = 'flex';
@@ -303,27 +503,37 @@
     document.getElementById('users-tab').addEventListener('click', () => {
       document.getElementById('users-table-container').style.display = 'block';
       document.getElementById('new-user-form-container').style.display = 'none';
+      document.getElementById('users-tab').classList.add('active');
+      document.getElementById('new-user-tab').classList.remove('active');
     });
 
     document.getElementById('new-user-tab').addEventListener('click', () => {
       document.getElementById('users-table-container').style.display = 'none';
       document.getElementById('new-user-form-container').style.display = 'block';
+      document.getElementById('new-user-tab').classList.add('active');
+      document.getElementById('users-tab').classList.remove('active');
     });
 
     // Форма создания пользователя
     document.getElementById('new-user-form').addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const username = document.getElementById('username').value;
+      const firstName = document.getElementById('first-name').value;
+      const lastName = document.getElementById('last-name').value;
+      const age = document.getElementById('age').value;
       const email = document.getElementById('email').value;
+      const login = document.getElementById('login').value;
       const password = document.getElementById('password').value;
 
       const selectedRoles = Array.from(document.querySelectorAll('#new-user-roles input:checked'))
               .map(checkbox => roles.find(role => role.id == checkbox.value));
 
       const newUser = {
-        userName: username,
+        firstName: firstName,
+        lastName: lastName,
+        age: parseInt(age),
         email: email,
+        login: login,
         password: password,
         roles: selectedRoles
       };
@@ -337,7 +547,10 @@
           body: JSON.stringify(newUser)
         });
 
-        if (!response.ok) throw new Error('Failed to create user');
+        if (!response.ok) {
+          const error = await response.text();
+          throw new Error(error || 'Failed to create user');
+        }
 
         const createdUser = await response.json();
         users.push(createdUser);
@@ -345,21 +558,21 @@
 
         // Очищаем форму
         document.getElementById('new-user-form').reset();
+        document.getElementById('age').value = 18;
         // Возвращаемся к таблице
-        document.getElementById('users-table-container').style.display = 'block';
-        document.getElementById('new-user-form-container').style.display = 'none';
+        document.getElementById('users-tab').click();
 
       } catch (error) {
         console.error('Error creating user:', error);
-        alert('Failed to create user');
+        alert('Failed to create user: ' + error.message);
       }
     });
 
     // Отмена создания пользователя
     document.getElementById('cancel-new-user').addEventListener('click', () => {
       document.getElementById('new-user-form').reset();
-      document.getElementById('users-table-container').style.display = 'block';
-      document.getElementById('new-user-form-container').style.display = 'none';
+      document.getElementById('age').value = 18;
+      document.getElementById('users-tab').click();
     });
 
     // Форма редактирования пользователя
@@ -367,8 +580,11 @@
       e.preventDefault();
 
       const userId = document.getElementById('edit-user-id').value;
-      const username = document.getElementById('edit-username').value;
+      const firstName = document.getElementById('edit-first-name').value;
+      const lastName = document.getElementById('edit-last-name').value;
+      const age = document.getElementById('edit-age').value;
       const email = document.getElementById('edit-email').value;
+      const login = document.getElementById('edit-login').value;
       const password = document.getElementById('edit-password').value;
 
       const selectedRoles = Array.from(document.querySelectorAll('#edit-user-roles input:checked'))
@@ -376,9 +592,12 @@
 
       const updatedUser = {
         id: userId,
-        userName: username,
+        firstName: firstName,
+        lastName: lastName,
+        age: parseInt(age),
         email: email,
-        password: password || undefined, // Отправляем пароль только если он был изменен
+        login: login,
+        password: password || undefined,
         roles: selectedRoles
       };
 
@@ -391,7 +610,10 @@
           body: JSON.stringify(updatedUser)
         });
 
-        if (!response.ok) throw new Error('Failed to update user');
+        if (!response.ok) {
+          const error = await response.text();
+          throw new Error(error || 'Failed to update user');
+        }
 
         const user = await response.json();
         // Обновляем пользователя в списке
@@ -406,7 +628,7 @@
 
       } catch (error) {
         console.error('Error updating user:', error);
-        alert('Failed to update user');
+        alert('Failed to update user: ' + error.message);
       }
     });
 
@@ -428,7 +650,10 @@
           method: 'DELETE'
         });
 
-        if (!response.ok) throw new Error('Failed to delete user');
+        if (!response.ok) {
+          const error = await response.text();
+          throw new Error(error || 'Failed to delete user');
+        }
 
         // Удаляем пользователя из списка
         users = users.filter(u => u.id != userId);
@@ -439,7 +664,7 @@
 
       } catch (error) {
         console.error('Error deleting user:', error);
-        alert('Failed to delete user');
+        alert('Failed to delete user: ' + error.message);
       }
     });
 
@@ -450,26 +675,6 @@
 
     document.getElementById('cancel-delete-user').addEventListener('click', () => {
       document.getElementById('delete-modal').style.display = 'none';
-    });
-
-    // Выход из системы
-    document.getElementById('logout-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      try {
-        const response = await fetch('/logout', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-          }
-        });
-
-        if (response.redirected) {
-          window.location.href = response.url;
-        }
-      } catch (error) {
-        console.error('Error logging out:', error);
-      }
     });
   }
 </script>

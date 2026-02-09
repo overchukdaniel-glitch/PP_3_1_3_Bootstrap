@@ -4,7 +4,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import ru.kata.spring.boot_security.demo.entityes.User;
+import ru.kata.spring.boot_security.demo.entity.User;
 import ru.kata.spring.boot_security.demo.service.UserService;
 
 import java.security.Principal;
@@ -17,12 +17,14 @@ public class UserController {
     public UserController(UserService userService) {
         this.userService = userService;
     }
+
     @GetMapping
-    public String showUsers(Model model, Principal principal) {
+    public String showUser(Model model, Principal principal) {
         if (principal == null) {
             return "redirect:/login";
         }
-        User user = userService.findUserByUsername(principal.getName());
+        // Используем findUserByIdentifier() вместо findUserByUsername()
+        User user = userService.findUserByIdentifier(principal.getName());
         model.addAttribute("user", user);
         return "user";
     }
